@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="모바일과 태블릿에서 앱처럼 즐기는 6가지 두뇌개발 트레이닝 게임 1Brain" />
+
+  <!-- PWA & Mobile App Capabilities -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/x-icon" href="./icon.ico" />
+  <link rel="shortcut icon" href="./icon.ico" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="1Brain" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <title>1Brain - 두뇌개발 트레이닝</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top App Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-back" class="icon-btn hidden" type="button" aria-label="홈으로 돌아가기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div id="brand-box" class="brand-box">
+          <img src="./icon-192.png" alt="1Brain 아이콘" class="brand-icon" />
+          <div class="brand-text">
+            <span class="brand-title">1Brain</span>
+            <span class="brand-sub">두뇌개발 트레이닝</span>
+          </div>
+        </div>
+        <div id="game-header-title" class="game-header-title hidden"></div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-install" class="install-pill" type="button" aria-label="앱 간편설치">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+          <span>간편설치</span>
+        </button>
+        <button id="btn-stats" class="icon-btn" type="button" aria-label="기록 및 두뇌지수">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        </button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="효과음 켜기/끄기">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage (Always fits 100% viewport without scrolling) -->
+    <main class="main-stage">
+      <!-- HOME VIEW -->
+      <section id="view-home" class="view view-home">
+        <!-- Compact Daily Summary Strip -->
+        <div class="summary-bar">
+          <div class="summary-chip">
+            <span class="summary-label">두뇌 지수</span>
+            <strong id="home-brain-score" class="summary-val accent-cyan">0</strong>
+          </div>
+          <div class="summary-divider"></div>
+          <div class="summary-chip">
+            <span class="summary-label">등급</span>
+            <strong id="home-brain-rank" class="summary-val accent-amber">새싹 두뇌</strong>
+          </div>
+          <div class="summary-divider"></div>
+          <div class="summary-chip">
+            <span class="summary-label">오늘 훈련</span>
+            <strong id="home-today-count" class="summary-val accent-emerald">0회</strong>
+          </div>
+        </div>
+
+        <!-- 6 Brain Training Games Grid -->
+        <div class="game-grid" id="game-grid">
+          <button class="game-card card-memory" data-game="memory" type="button">
+            <div class="card-top">
+              <span class="card-badge">공간기억</span>
+              <span class="card-best" data-best="memory">최고 0</span>
+            </div>
+            <div class="card-icon">🧩</div>
+            <div class="card-info">
+              <h2>패턴 기억</h2>
+              <p>반짝인 타일 위치 기억하기</p>
+            </div>
+          </button>
+
+          <button class="game-card card-math" data-game="math" type="button">
+            <div class="card-top">
+              <span class="card-badge">수리연산</span>
+              <span class="card-best" data-best="math">최고 0</span>
+            </div>
+            <div class="card-icon">⚡</div>
+            <div class="card-info">
+              <h2>스피드 암산</h2>
+              <p>60초 안에 빠르게 계산하기</p>
+            </div>
+          </button>
+
+          <button class="game-card card-stroop" data-game="stroop" type="button">
+            <div class="card-top">
+              <span class="card-badge">집중유연</span>
+              <span class="card-best" data-best="stroop">최고 0</span>
+            </div>
+            <div class="card-icon">🎨</div>
+            <div class="card-info">
+              <h2>색상 트랩</h2>
+              <p>글자에 속지 않고 색 찾기</p>
+            </div>
+          </button>
+
+          <button class="game-card card-schulte" data-game="schulte" type="button">
+            <div class="card-top">
+              <span class="card-badge">시각탐색</span>
+              <span class="card-best" data-best="schulte">최고 0</span>
+            </div>
+            <div class="card-icon">🔢</div>
+            <div class="card-info">
+              <h2>순서 터치</h2>
+              <p>1부터 순서대로 터치</p>
+            </div>
+          </button>
+
+          <button class="game-card card-simon" data-game="simon" type="button">
+            <div class="card-top">
+              <span class="card-badge">작업기억</span>
+              <span class="card-best" data-best="simon">최고 0</span>
+            </div>
+            <div class="card-icon">🎵</div>
+            <div class="card-info">
+              <h2>리듬 시퀀스</h2>
+              <p>빛과 소리의 순서 따라하기</p>
+            </div>
+          </button>
+
+          <button class="game-card card-reflex" data-game="reflex" type="button">
+            <div class="card-top">
+              <span class="card-badge">순발력</span>
+              <span class="card-best" data-best="reflex">최고 0</span>
+            </div>
+            <div class="card-icon">🚀</div>
+            <div class="card-info">
+              <h2>순간 반응</h2>
+              <p>초록 신호에 즉시 터치</p>
+            </div>
+          </button>
+        </div>
+
+        <!-- Quick Easy-Install Banner (Shown only in browser when not installed) -->
+        <div id="home-install-banner" class="install-banner hidden">
+          <div class="install-banner-left">
+            <img src="./icon-192.png" alt="" class="banner-icon" />
+            <div class="install-banner-text">
+              <strong>홈 화면에 앱으로 설치하기</strong>
+              <span>전체화면 앱처럼 바로 실행</span>
+            </div>
+          </div>
+          <div class="install-banner-actions">
+            <button id="btn-banner-install" class="btn-primary-sm" type="button">설치</button>
+            <button id="btn-banner-close" class="btn-ghost-sm" type="button" aria-label="배너 닫기">✕</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME VIEW -->
+      <section id="view-game" class="view view-game hidden">
+        <!-- HUD Bar -->
+        <div class="game-hud" id="game-hud">
+          <div class="hud-item">
+            <span class="hud-label" id="hud-label-1">점수</span>
+            <strong class="hud-value" id="hud-val-1">0</strong>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label" id="hud-label-2">단계</span>
+            <strong class="hud-value" id="hud-val-2">1</strong>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label" id="hud-label-3">상태</span>
+            <strong class="hud-value" id="hud-val-3">준비</strong>
+          </div>
+        </div>
+
+        <!-- Progress / Timer Bar -->
+        <div class="hud-progress-track">
+          <div class="hud-progress-fill" id="hud-progress-fill"></div>
+        </div>
+
+        <!-- Dynamic Play Area (Strictly fits remaining viewport) -->
+        <div class="play-area" id="play-area"></div>
+      </section>
+    </main>
+
+    <!-- Result Overlay Modal -->
+    <div id="modal-result" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card result-card">
+        <div class="result-badge" id="result-badge">훈련 완료!</div>
+        <h2 id="result-title">패턴 기억</h2>
+        <div class="result-score-wrap">
+          <span class="result-score-label">획득 점수</span>
+          <strong class="result-score" id="result-score">0</strong>
+          <span class="result-new-best hidden" id="result-new-best">🏆 최고 기록 경신!</span>
+        </div>
+        <div class="result-metrics" id="result-metrics"></div>
+        <div class="modal-actions">
+          <button id="btn-result-home" class="btn-secondary" type="button">홈으로</button>
+          <button id="btn-result-retry" class="btn-primary" type="button">다시 도전</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div id="modal-stats" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card stats-card">
+        <div class="modal-head">
+          <h2>나의 두뇌 리포트</h2>
+          <button id="btn-stats-close" class="icon-btn-sm" type="button" aria-label="닫기">✕</button>
+        </div>
+        <div class="stats-overview">
+          <div class="stats-pill">
+            <span>종합 두뇌지수</span>
+            <strong id="stats-total-score">0</strong>
+          </div>
+          <div class="stats-pill">
+            <span>현재 등급</span>
+            <strong id="stats-rank">새싹 두뇌</strong>
+          </div>
+          <div class="stats-pill">
+            <span>누적 훈련</span>
+            <strong id="stats-total-plays">0회</strong>
+          </div>
+        </div>
+        <div class="stats-list" id="stats-list"></div>
+        <div class="modal-actions">
+          <button id="btn-stats-reset" class="btn-danger-ghost" type="button">기록 초기화</button>
+          <button id="btn-stats-ok" class="btn-primary" type="button">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Easy Install Guide Modal (for iOS / Safari / Fallback Browsers) -->
+    <div id="modal-install" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card install-card">
+        <div class="modal-head">
+          <div class="install-head-title">
+            <img src="./icon-192.png" alt="1Brain" class="install-modal-icon" />
+            <div>
+              <h2>1Brain 앱 간편설치</h2>
+              <p id="install-modal-sub">홈 화면에 추가하여 앱처럼 사용하세요</p>
+            </div>
+          </div>
+          <button id="btn-install-close" class="icon-btn-sm" type="button" aria-label="닫기">✕</button>
+        </div>
+
+        <div id="install-steps-body" class="install-steps-body"></div>
+
+        <div class="modal-actions">
+          <button id="btn-copy-url" class="btn-secondary hidden" type="button">주소 복사</button>
+          <button id="btn-install-ok" class="btn-primary" type="button">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
