@@ -1,10 +1,10 @@
 // 1Brain PWA Service Worker
-// Strategy: Network-First (always fetches latest code when online so updates apply immediately)
+// Strategy: Network-First bypassing HTTP cache (cache: 'no-store') so code updates apply immediately.
 // Offline fallback: serves cached assets only when the network is unavailable.
 
-const OFFLINE_CACHE = '1brain-offline-fallback-v1';
+const OFFLINE_CACHE = '1brain-offline-fallback-v2';
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', () => {
   // Activate immediately without waiting for old tabs to close
   self.skipWaiting();
 });
@@ -29,9 +29,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Always prefer fresh network response (cache: 'no-cache' revalidates with server)
+  // Always bypass HTTP cache when online so GitHub Pages max-age=600 never serves stale JS/CSS/HTML
   event.respondWith(
-    fetch(request, { cache: 'no-cache' })
+    fetch(request.url, { cache: 'no-store', credentials: 'same-origin' })
       .then((networkResponse) => {
         if (networkResponse && networkResponse.ok) {
           const copy = networkResponse.clone();
