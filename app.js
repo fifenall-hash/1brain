@@ -70,12 +70,12 @@
      2. Storage & Brain Score Manager
      ========================================================= */
   const GAMES_META = {
-    memory:  { title: '패턴 기억',   icon: '🧩', unit: '점' },
-    math:    { title: '스피드 암산', icon: '⚡', unit: '점' },
-    stroop:  { title: '색상 트랩',   icon: '🎨', unit: '점' },
-    schulte: { title: '순서 터치',   icon: '🔢', unit: '점' },
-    simon:   { title: '리듬 시퀀스', icon: '🎵', unit: '점' },
-    reflex:  { title: '순간 반응',   icon: '🚀', unit: '점' },
+    memory:  { title: '패턴 기억',      icon: '🧩', unit: '점' },
+    math:    { title: '스피드 암산',    icon: '⚡', unit: '점' },
+    odd:     { title: '다른 도형 찾기', icon: '🔍', unit: '점' },
+    schulte: { title: '순서 터치',      icon: '🔢', unit: '점' },
+    simon:   { title: '리듬 시퀀스',    icon: '🎵', unit: '점' },
+    reflex:  { title: '순간 반응',      icon: '🚀', unit: '점' },
   };
 
   const STORAGE_KEY = '1brain_records_v1';
@@ -91,7 +91,7 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         return {
-          best: { memory: 0, math: 0, stroop: 0, schulte: 0, simon: 0, reflex: 0, ...(parsed.best || {}) },
+          best: { memory: 0, math: 0, odd: 0, schulte: 0, simon: 0, reflex: 0, ...(parsed.best || {}) },
           totalPlays: parsed.totalPlays || 0,
           todayKey: parsed.todayKey || getTodayKey(),
           todayPlays: parsed.todayKey === getTodayKey() ? (parsed.todayPlays || 0) : 0,
@@ -99,7 +99,7 @@
       }
     } catch (_) {}
     return {
-      best: { memory: 0, math: 0, stroop: 0, schulte: 0, simon: 0, reflex: 0 },
+      best: { memory: 0, math: 0, odd: 0, schulte: 0, simon: 0, reflex: 0 },
       totalPlays: 0,
       todayKey: getTodayKey(),
       todayPlays: 0,
@@ -115,8 +115,7 @@
   let records = loadRecords();
 
   function calcBrainScore() {
-    const vals = Object.values(records.best);
-    return vals.reduce((sum, v) => sum + Math.round(v), 0);
+    return Object.keys(GAMES_META).reduce((sum, key) => sum + Math.round(records.best[key] || 0), 0);
   }
 
   function calcBrainRank(totalScore) {
@@ -696,113 +695,214 @@
     );
   }
 
-  // --- GAME 3: 색상 트랩 (Color Stroop) ---
-  function runStroopGame() {
+  // --- GAME 3: 다른 도형 찾기 (Odd Shape Finder) ---
+  function runOddGame() {
     const TOTAL_SEC = 45;
-    const COLORS = [
-      { id: 'red',    label: '빨강', hex: '#f87171' },
-      { id: 'blue',   label: '파랑', hex: '#38bdf8' },
-      { id: 'green',  label: '초록', hex: '#34d399' },
-      { id: 'yellow', label: '노랑', hex: '#fbbf24' },
+    const PALETTE = ['#38bdf8', '#fb7185', '#34d399', '#fbbf24', '#a78bfa', '#60a5fa'];
+
+    const wrapSvg = (inner) => `<svg viewBox="0 0 64 64" aria-hidden="true">${inner}</svg>`;
+
+    const PUZZLE_BUILDERS = [
+      // 1. 화살표 방향 차이
+      (color) => {
+        const angles = [0, 90, 180, 270];
+        const baseDeg = angles[Math.floor(Math.random() * 4)];
+        const oddDeg = (baseDeg + (Math.random() < 0.5 ? 90 : 180)) % 360;
+        const draw = (deg) =>
+          wrapSvg(
+            `<g transform="rotate(${deg} 32 32)" stroke="${color}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <line x1="32" y1="50" x2="32" y2="16"/>
+              <polyline points="18,28 32,14 46,28"/>
+            </g>`
+          );
+        return { normal: draw(baseDeg), odd: draw(oddDeg), hint: '방향이 다른 화살표를 찾으세요!' };
+      },
+      // 2. 원 vs 둥근 사각형
+      (color) => {
+        const circleSvg = wrapSvg(`<circle cx="32" cy="32" r="20" fill="none" stroke="${color}" stroke-width="6"/>`);
+        const rectSvg = wrapSvg(`<rect x="13" y="13" width="38" height="38" rx="9" fill="none" stroke="${color}" stroke-width="6"/>`);
+        const swap = Math.random() < 0.5;
+        return {
+          normal: swap ? circleSvg : rectSvg,
+          odd: swap ? rectSvg : circleSvg,
+          hint: '모양이 다른 도형을 찾으세요!',
+        };
+      },
+      // 3. 중앙 점 유무
+      (color) => {
+        const withDot = wrapSvg(
+          `<circle cx="32" cy="32" r="20" fill="none" stroke="${color}" stroke-width="5.5"/>
+           <circle cx="32" cy="32" r="6" fill="${color}"/>`
+        );
+        const hollow = wrapSvg(
+          `<circle cx="32" cy="32" r="20" fill="none" stroke="${color}" stroke-width="5.5"/>`
+        );
+        const swap = Math.random() < 0.5;
+        return {
+          normal: swap ? withDot : hollow,
+          odd: swap ? hollow : withDot,
+          hint: '안쪽 모양이 다른 하나를 찾으세요!',
+        };
+      },
+      // 4. 십자(+) vs 엑스(×)
+      (color) => {
+        const draw = (deg) =>
+          wrapSvg(
+            `<g transform="rotate(${deg} 32 32)" stroke="${color}" stroke-width="6.5" stroke-linecap="round">
+              <line x1="32" y1="14" x2="32" y2="50"/>
+              <line x1="14" y1="32" x2="50" y2="32"/>
+            </g>`
+          );
+        const swap = Math.random() < 0.5;
+        return {
+          normal: draw(swap ? 0 : 45),
+          odd: draw(swap ? 45 : 0),
+          hint: '각도가 다른 기호를 찾으세요!',
+        };
+      },
+      // 5. 반원(초승달) 회전
+      (color) => {
+        const angles = [0, 90, 180, 270];
+        const baseDeg = angles[Math.floor(Math.random() * 4)];
+        const oddDeg = (baseDeg + 180) % 360;
+        const draw = (deg) =>
+          wrapSvg(
+            `<g transform="rotate(${deg} 32 32)">
+              <path d="M32 12 A20 20 0 0 1 32 52 Z" fill="${color}"/>
+              <circle cx="32" cy="32" r="20" fill="none" stroke="${color}" stroke-width="4.5"/>
+            </g>`
+          );
+        return { normal: draw(baseDeg), odd: draw(oddDeg), hint: '채워진 방향이 다른 하나를 찾으세요!' };
+      },
+      // 6. 모서리 점 위치 차이
+      (color) => {
+        const corners = [
+          [22, 22],
+          [42, 22],
+          [42, 42],
+          [22, 42],
+        ];
+        const baseIdx = Math.floor(Math.random() * 4);
+        const oddIdx = (baseIdx + 1 + Math.floor(Math.random() * 3)) % 4;
+        const draw = ([cx, cy]) =>
+          wrapSvg(
+            `<rect x="12" y="12" width="40" height="40" rx="8" fill="none" stroke="${color}" stroke-width="4.5"/>
+             <circle cx="${cx}" cy="${cy}" r="5.5" fill="${color}"/>`
+          );
+        return { normal: draw(corners[baseIdx]), odd: draw(corners[oddIdx]), hint: '점의 위치가 다른 하나를 찾으세요!' };
+      },
+      // 7. 열린 원(C) vs 닫힌 원(O)
+      (color) => {
+        const deg = [0, 90, 180, 270][Math.floor(Math.random() * 4)];
+        const openArc = wrapSvg(
+          `<g transform="rotate(${deg} 32 32)">
+            <path d="M46 18 A20 20 0 1 0 46 46" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>
+          </g>`
+        );
+        const closed = wrapSvg(`<circle cx="32" cy="32" r="20" fill="none" stroke="${color}" stroke-width="6"/>`);
+        const swap = Math.random() < 0.5;
+        return {
+          normal: swap ? closed : openArc,
+          odd: swap ? openArc : closed,
+          hint: '끊어진(또는 닫힌) 원을 찾으세요!',
+        };
+      },
+      // 8. 삼각형 vs 마름모
+      (color) => {
+        const tri = wrapSvg(`<polygon points="32,12 52,48 12,48" fill="none" stroke="${color}" stroke-width="5.5" stroke-linejoin="round"/>`);
+        const dia = wrapSvg(`<polygon points="32,11 53,32 32,53 11,32" fill="none" stroke="${color}" stroke-width="5.5" stroke-linejoin="round"/>`);
+        const swap = Math.random() < 0.5;
+        return {
+          normal: swap ? tri : dia,
+          odd: swap ? dia : tri,
+          hint: '하나만 다른 도형을 찾으세요!',
+        };
+      },
     ];
 
     let timeLeft = TOTAL_SEC;
     let score = 0;
-    let correctCount = 0;
+    let found = 0;
     let streak = 0;
     let bestStreak = 0;
-    let targetId = '';
+    let lastPatternIdx = -1;
     let locked = false;
 
     ui.playArea.innerHTML = `
-      <div class="quiz-stage">
-        <div class="quiz-card" id="stroop-card">
-          <div class="quiz-rule-pill" id="stroop-rule">글자의 "색상"을 고르세요!</div>
-          <div class="quiz-question" id="stroop-word">파랑</div>
-          <div class="quiz-combo" id="stroop-combo"></div>
+      <div class="stage-col">
+        <div class="stage-prompt" id="odd-prompt">하나만 다른 도형을 찾으세요!</div>
+        <div class="board-stage">
+          <div class="square-board" id="odd-board"></div>
         </div>
-        <div class="options-grid" id="stroop-options"></div>
       </div>
     `;
 
-    const cardEl = $('stroop-card');
-    const ruleEl = $('stroop-rule');
-    const wordEl = $('stroop-word');
-    const comboEl = $('stroop-combo');
-    const optEl = $('stroop-options');
+    const promptEl = $('odd-prompt');
+    const boardEl = $('odd-board');
 
     function updateHud() {
       setHud('점수', score.toLocaleString(), '남은시간', `${timeLeft}초`, '콤보', `${streak}연속`, (timeLeft / TOTAL_SEC) * 100);
     }
 
-    function nextQuestion() {
+    function nextPuzzle() {
       locked = false;
-      const askMeaning = correctCount >= 6 && Math.random() < 0.35;
-      const wordItem = COLORS[Math.floor(Math.random() * COLORS.length)];
-      let inkItem = COLORS[Math.floor(Math.random() * COLORS.length)];
-      if (Math.random() < 0.8) {
-        const others = COLORS.filter((c) => c.id !== wordItem.id);
-        inkItem = others[Math.floor(Math.random() * others.length)];
-      }
+      const gridSize = found < 2 ? 3 : found < 6 ? 4 : found < 11 ? 5 : 6;
+      const total = gridSize * gridSize;
 
-      targetId = askMeaning ? wordItem.id : inkItem.id;
-      ruleEl.textContent = askMeaning ? '글자의 "뜻(단어)"을 고르세요!' : '글자의 "색상"을 고르세요!';
-      ruleEl.style.background = askMeaning ? 'rgba(245, 158, 11, 0.22)' : 'rgba(56, 189, 248, 0.18)';
-      ruleEl.style.color = askMeaning ? '#fde68a' : '#bae6fd';
+      let pIdx = Math.floor(Math.random() * PUZZLE_BUILDERS.length);
+      if (pIdx === lastPatternIdx) pIdx = (pIdx + 1) % PUZZLE_BUILDERS.length;
+      lastPatternIdx = pIdx;
 
-      wordEl.textContent = wordItem.label;
-      wordEl.style.color = inkItem.hex;
-      comboEl.textContent = streak >= 2 ? `🔥 ${streak} 콤보!` : '';
+      const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      const puzzle = PUZZLE_BUILDERS[pIdx](color);
+      const oddIndex = Math.floor(Math.random() * total);
 
-      const shuffled = [...COLORS].sort(() => Math.random() - 0.5);
-      optEl.innerHTML = '';
-      shuffled.forEach((c) => {
+      promptEl.textContent = streak >= 3 ? `🔥 ${streak}콤보! ${puzzle.hint}` : puzzle.hint;
+      boardEl.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+      boardEl.style.gridTemplateRows = `repeat(${gridSize}, 1fr)`;
+      boardEl.innerHTML = '';
+
+      for (let i = 0; i < total; i++) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'option-btn';
-        btn.innerHTML = `<span class="swatch-dot" style="background:${c.hex}"></span><span>${c.label}</span>`;
-        btn.addEventListener('click', () => handleChoice(c.id));
-        optEl.appendChild(btn);
-      });
-    }
-
-    function flash(cls) {
-      cardEl.classList.remove('flash-ok', 'flash-bad');
-      void cardEl.offsetWidth;
-      cardEl.classList.add(cls);
-      registerTimer(setTimeout(() => cardEl.classList.remove(cls), 200));
-    }
-
-    function handleChoice(id) {
-      if (locked) return;
-      locked = true;
-      if (id === targetId) {
-        correctCount += 1;
-        streak += 1;
-        bestStreak = Math.max(bestStreak, streak);
-        score += 60 + Math.min(60, streak * 6);
-        sfx.good();
-        flash('flash-ok');
-      } else {
-        streak = 0;
-        score = Math.max(0, score - 25);
-        sfx.bad();
-        flash('flash-bad');
+        btn.className = 'odd-tile';
+        btn.setAttribute('aria-label', `도형 ${i + 1}`);
+        btn.innerHTML = i === oddIndex ? puzzle.odd : puzzle.normal;
+        btn.addEventListener('click', () => {
+          if (locked) return;
+          if (i === oddIndex) {
+            locked = true;
+            btn.classList.add('correct');
+            found += 1;
+            streak += 1;
+            bestStreak = Math.max(bestStreak, streak);
+            score += 70 + gridSize * 15 + Math.min(80, streak * 8);
+            sfx.good();
+            updateHud();
+            registerTimer(setTimeout(nextPuzzle, 170));
+          } else {
+            streak = 0;
+            score = Math.max(0, score - 20);
+            sfx.bad();
+            btn.classList.add('wrong');
+            updateHud();
+            registerTimer(setTimeout(() => btn.classList.remove('wrong'), 240));
+          }
+        });
+        boardEl.appendChild(btn);
       }
-      updateHud();
-      registerTimer(setTimeout(nextQuestion, 120));
     }
 
     updateHud();
-    nextQuestion();
+    nextPuzzle();
 
     registerTimer(
       setInterval(() => {
         timeLeft -= 1;
         updateHud();
         if (timeLeft <= 0) {
-          finishGame('stroop', score, '인지 유연성 훈련 완료', [
-            { label: '정답 수', value: `${correctCount}회` },
+          finishGame('odd', score, '시각 관찰력 훈련 완료', [
+            { label: '찾은 개수', value: `${found}개` },
             { label: '최대 콤보', value: `${bestStreak}연속` },
           ]);
         }
@@ -1084,7 +1184,7 @@
   const GAME_RUNNERS = {
     memory: runMemoryGame,
     math: runMathGame,
-    stroop: runStroopGame,
+    odd: runOddGame,
     schulte: runSchulteGame,
     simon: runSimonGame,
     reflex: runReflexGame,

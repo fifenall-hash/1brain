@@ -336,7 +336,7 @@ button:focus-visible {
 
 .card-memory  { --card-accent: #38bdf8; }
 .card-math    { --card-accent: #f59e0b; }
-.card-stroop  { --card-accent: #fb7185; }
+.card-odd     { --card-accent: #fb7185; }
 .card-schulte { --card-accent: #10b981; }
 .card-simon   { --card-accent: #a855f7; }
 .card-reflex  { --card-accent: #6366f1; }
@@ -758,6 +758,42 @@ button:focus-visible {
     flex: 1 1 50%;
     height: 100%;
   }
+}
+
+/* ---- 3. Odd Shape Finder ---- */
+.odd-tile {
+  border-radius: clamp(8px, 1.5vmin, 13px);
+  background: linear-gradient(160deg, #243356, #1b2744);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  display: grid;
+  place-items: center;
+  padding: clamp(4px, 1.1vmin, 9px);
+  overflow: hidden;
+  transition: transform 0.1s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.odd-tile svg {
+  width: 78%;
+  height: 78%;
+  display: block;
+  pointer-events: none;
+}
+
+.odd-tile:active {
+  transform: scale(0.92);
+}
+
+.odd-tile.correct {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(5, 150, 105, 0.45));
+  border-color: #6ee7b7;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.55);
+  transform: scale(1.04);
+}
+
+.odd-tile.wrong {
+  background: rgba(239, 68, 68, 0.35);
+  border-color: var(--red);
+  animation: shake 0.24s ease;
 }
 
 /* ---- 4. Schulte Number Blitz ---- */
